@@ -1,340 +1,388 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { title: trip.location }) %>
+<%
+  const iso = (value) => { const d = new Date(value); return isNaN(d) ? '' : d.toISOString(); };
+  const byDate = (key) => (a, b) => new Date(a[key]) - new Date(b[key]);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const sortedFlights = flights.slice().sort(byDate('etd'));
+  const sortedLodgings = lodgings.slice().sort(byDate('check_in'));
+  const sortedPlans = itineraries.slice().sort(byDate('itinerary_time'));
+%>
+<body>
 <%- include('partials/navbar') %>
-<body class="tripDetails-body">
-<% if (logged_in) { %>
-<main class="container mt-5">
-    <div id="trip-location-header">
-        <div>
-            <h1><%= trip.location %></h1>
-        </div>
-    </div>
-    <div class="trip-details-container">
-    <div class="row">
-        <!-- Flight Info Section -->
-        <div class="col-md-4 mb-4">
-            <h3>Flight Info</h3>
-            <% if (flights.length > 0) { %>
-                <% flights.forEach(flight => { %>
-                    <div class="card mb-4">
-                        <div class="card-body">
-                            <h5>Flight for <%= trip.user.username %></h5>
-                            <ul>
-                                <li><strong>Airline:</strong> <%= flight.airline %></li>
-                                <li><strong>Flight #:</strong> <%= flight.flight_number %></li>
-                                <li><strong>From:</strong> <%= flight.from_airport %> at <%= formatDateTimeForDisplay(flight.etd) %></li>
-                                <li><strong>To:</strong> <%= flight.to_airport %> at <%= formatDateTimeForDisplay(flight.eta) %></li>
-                            </ul>
-                            <div class="d-flex justify-content-center">
-                            <button class="btn btn-warning edit-flight-btn edit-btn" data-id="<%= flight.id %>">Edit</button>
-                            <button class="btn btn-danger delete-flight-btn del-btn" data-id="<%= flight.id %>"><span class="material-symbols-outlined">
-                                delete </span></button>
-                            </div>
-                        </div>
-                    </div>
-                <% }); %>
-            <% } else { %>
-                <p class="text-center">No flights found.</p>
-            <% } %>
-            <div class="d-flex justify-content-center add-btn-container">
-            <button type="button" class="btn btn-primary edit-btn" id="openModal1">Add a Flight</button>
-            </div>
-        </div>
 
-        <!-- Lodging Info Section -->
-        <div class="col-md-4 mb-4">
-            <h3>Lodging Info</h3>
-            <% if (lodgings.length > 0) { %>
-                <% lodgings.forEach(lodging => { %>
-                    <div class="card mb-4">
-                        <div class="card-body">
-                            <h5>Lodging for <%= trip.user.username %></h5>
-                            <ul>
-                                <li><strong>Name:</strong> <%= lodging.lodging_name %></li>
-                                <li><strong>Location:</strong> <%= lodging.lodging_location %></li>
-                                <li><strong>Check In:</strong> <%= formatDateTimeForDisplay(lodging.check_in) %></li>
-                                <li><strong>Check Out:</strong> <%= formatDateTimeForDisplay(lodging.check_out) %></li>
-                            </ul>
-                            <div class="d-flex justify-content-center">
-                            <button class="btn btn-warning edit-lodging-btn edit-btn" data-id="<%= lodging.id %>">Edit</button>
-                            <button class="btn btn-danger delete-lodging-btn del-btn" data-id="<%= lodging.id %>"><span class="material-symbols-outlined">
-                                delete </span></button>
-                            </div>
-                        </div>
-                    </div>
-                <% }); %>
-            <% } else { %>
-                <p class="text-center">No lodging found.</p>
-            <% } %>
-            <div class="d-flex justify-content-center add-btn-container">
-            <button type="button" class="btn btn-secondary edit-btn" id="openModal2">Add Lodging Info</button>
-            </div>
-        </div>
+<main class="container">
+  <a class="back-link" href="/dashboard"><i class="bi bi-arrow-left" aria-hidden="true"></i> All trips</a>
+  <h1 class="trip-title"><%= trip.location %></h1>
+  <p class="trip-summary">
+    <%= plural(flights.length, 'flight', 'flights') %>, <%= plural(lodgings.length, 'stay', 'stays') %> and <%= plural(itineraries.length, 'plan', 'plans') %>
+  </p>
 
-        <!-- Itinerary Section -->
-        <div class="col-md-4 mb-4">
-            <h3>Itinerary</h3>
-            <% if (itineraries.length > 0) { %>
-                <% itineraries.forEach(itinerary => { %>
-                    <div class="card mb-4">
-                        <div class="card-body">
-                            <h5>Event by <%= trip.user.username %></h5>
-                            <ul>
-                                <li><strong>Description:</strong> <%= itinerary.description %></li>
-                                <li><strong>Location:</strong> <%= itinerary.itinerary_location %></li>
-                                <li><strong>Time:</strong> <%= formatDateTimeForDisplay(itinerary.itinerary_time) %></li>
-                                <li><strong>Notes:</strong> <%= itinerary.notes %></li>
-                            </ul>
-                            <div class="d-flex justify-content-center">
-                            <button class="btn btn-warning edit-itinerary-btn edit-btn" data-id="<%= itinerary.id %>">Edit</button>
-                            <button class="btn btn-danger delete-itinerary-btn del-btn" data-id="<%= itinerary.id %>"><span class="material-symbols-outlined">
-                                delete </span></button>
-                            </div>
-                        </div>
-                    </div>
-                <% }); %>
-            <% } else { %>
-                <p class="text-center">No itineraries found.</p>
-            <% } %>
-            <div class="d-flex justify-content-center add-btn-container">
-            <button type="button" class="btn btn-primary edit-btn" id="openModal3">Add to Itinerary</button>
-            </div>
-        </div>
+  <!-- Flights -->
+  <section class="trip-section" aria-labelledby="flights-heading">
+    <div class="section-head">
+      <h2 id="flights-heading"><i class="bi bi-airplane" aria-hidden="true"></i> Flights</h2>
+      <button type="button" class="btn btn-primary" id="openModal1">Add flight</button>
     </div>
-</div>
-    <script src='/js/trip.js'></script>
+
+    <% if (sortedFlights.length > 0) { %>
+      <div class="stack">
+        <% sortedFlights.forEach(flight => { %>
+          <article class="boarding-pass">
+            <div class="pass-main">
+              <div class="pass-carrier">
+                <strong><%= flight.airline %></strong>
+                <span>Passenger: <%= trip.user.username %></span>
+              </div>
+              <div class="pass-route">
+                <div>
+                  <span class="pass-airport"><%= flight.from_airport %></span>
+                  <time class="pass-time js-time" datetime="<%= iso(flight.etd) %>" data-format="datetime"><%= formatDateTimeForDisplay(flight.etd) %></time>
+                </div>
+                <div class="pass-path" aria-hidden="true"><i class="bi bi-airplane-fill"></i></div>
+                <div>
+                  <span class="pass-airport"><%= flight.to_airport %></span>
+                  <time class="pass-time js-time" datetime="<%= iso(flight.eta) %>" data-format="datetime"><%= formatDateTimeForDisplay(flight.eta) %></time>
+                </div>
+              </div>
+            </div>
+            <div class="pass-stub">
+              <div>
+                <div class="pass-stub-label">Flight</div>
+                <div class="pass-stub-number"><%= flight.flight_number %></div>
+              </div>
+              <div class="item-actions">
+                <button type="button" class="btn btn-quiet edit-flight-btn" data-id="<%= flight.id %>">Edit</button>
+                <button type="button" class="btn btn-delete delete-flight-btn" data-id="<%= flight.id %>">Delete</button>
+              </div>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <p class="section-empty">No flights yet. Add one to see it as a boarding pass here.</p>
+    <% } %>
+  </section>
+
+  <!-- Lodging -->
+  <section class="trip-section" aria-labelledby="lodging-heading">
+    <div class="section-head">
+      <h2 id="lodging-heading"><i class="bi bi-building" aria-hidden="true"></i> Lodging</h2>
+      <button type="button" class="btn btn-primary" id="openModal2">Add lodging</button>
+    </div>
+
+    <% if (sortedLodgings.length > 0) { %>
+      <div class="stack">
+        <% sortedLodgings.forEach(lodging => { %>
+          <article class="stay">
+            <div>
+              <h3><%= lodging.lodging_name %></h3>
+              <p class="stay-address"><%= lodging.lodging_location %></p>
+              <dl class="stay-dates">
+                <div>
+                  <dt>Check-in</dt>
+                  <dd><time class="js-time" datetime="<%= iso(lodging.check_in) %>" data-format="datetime"><%= formatDateTimeForDisplay(lodging.check_in) %></time></dd>
+                </div>
+                <div>
+                  <dt>Check-out</dt>
+                  <dd><time class="js-time" datetime="<%= iso(lodging.check_out) %>" data-format="datetime"><%= formatDateTimeForDisplay(lodging.check_out) %></time></dd>
+                </div>
+              </dl>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-quiet edit-lodging-btn" data-id="<%= lodging.id %>">Edit</button>
+              <button type="button" class="btn btn-delete delete-lodging-btn" data-id="<%= lodging.id %>">Delete</button>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <p class="section-empty">No lodging yet. Add where you're staying.</p>
+    <% } %>
+  </section>
+
+  <!-- Itinerary -->
+  <section class="trip-section" aria-labelledby="itinerary-heading">
+    <div class="section-head">
+      <h2 id="itinerary-heading"><i class="bi bi-calendar-event" aria-hidden="true"></i> Itinerary</h2>
+      <button type="button" class="btn btn-primary" id="openModal3">Add plan</button>
+    </div>
+
+    <% if (sortedPlans.length > 0) { %>
+      <ol class="timeline">
+        <% sortedPlans.forEach(itinerary => { %>
+          <li class="timeline-item">
+            <div class="timeline-when">
+              <time class="timeline-date js-time" datetime="<%= iso(itinerary.itinerary_time) %>" data-format="date"><%= formatDateTimeForDisplay(itinerary.itinerary_time) %></time>
+              <time class="timeline-time js-time" datetime="<%= iso(itinerary.itinerary_time) %>" data-format="time"></time>
+            </div>
+            <div class="timeline-what">
+              <h3><%= itinerary.description %></h3>
+              <p class="timeline-where"><%= itinerary.itinerary_location %></p>
+              <% if (itinerary.notes) { %><p class="timeline-notes"><%= itinerary.notes %></p><% } %>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-quiet edit-itinerary-btn" data-id="<%= itinerary.id %>">Edit</button>
+              <button type="button" class="btn btn-delete delete-itinerary-btn" data-id="<%= itinerary.id %>">Delete</button>
+            </div>
+          </li>
+        <% }); %>
+      </ol>
+    <% } else { %>
+      <p class="section-empty">No plans yet. Add activities, reservations and events in the order they happen.</p>
+    <% } %>
+  </section>
 </main>
+
 <%- include('partials/footer') %>
 
-<!-- Modal 1-->
-<div class="modal fade" id="modal1" tabindex="-1" aria-labelledby="modal" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal1Label">New Flight</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<!-- Add flight -->
+<div class="modal fade" id="modal1" tabindex="-1" aria-labelledby="modal1Label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal1Label">Add flight</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="new-flight-form">
+          <input type="hidden" id="trip-id" value="<%= trip.id %>">
+          <div class="row g-3 mb-3">
+            <div class="col-sm-7">
+              <label class="form-label" for="airline-input">Airline</label>
+              <input type="text" class="form-control" id="airline-input" placeholder="Delta">
             </div>
-            <div class="modal-body">
-                <form id="new-flight-form">
-                    <input type="hidden" id="trip-id" value="<%= trip.id %>">
-                    <div class="form-group">
-                        <label for="airline-input">Airline</label>
-                        <input type="text" class="form-control" id="airline-input" placeholder="Enter airline">
-                    </div>
-                    <div class="form-group">
-                        <label for="flightno-input">Flight Number</label>
-                        <input type="text" class="form-control" id="flightno-input" placeholder="Enter flight number">
-                    </div>
-                    <div class="form-group">
-                        <label for="depairport-input">Departure Airport</label>
-                        <input type="text" class="form-control" id="depairport-input" placeholder="Enter departure airport">
-                    </div>
-                    <div class="form-group">
-                        <label for="arrairport-input">Arrival Airport</label>
-                        <input type="text" class="form-control" id="arrairport-input" placeholder="Enter arrival airport">
-                    </div>
-                    <div class="form-group">
-                        <label for="deptime-input">Departure Time</label>
-                        <input type="datetime-local" class="form-control" id="deptime-input" placeholder="Enter departure time">
-                    </div>
-                    <div class="form-group">
-                        <label for="arrtime-input">Arrival Time</label>
-                        <input type="datetime-local" class="form-control" id="arrtime-input" placeholder="Enter arrival time">
-                    </div>
-                </form>
+            <div class="col-sm-5">
+              <label class="form-label" for="flightno-input">Flight number</label>
+              <input type="text" class="form-control" id="flightno-input" placeholder="DL 404">
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" id="save-flight-btn">Save</button>
+            <div class="col-sm-6">
+              <label class="form-label" for="depairport-input">From</label>
+              <input type="text" class="form-control" id="depairport-input" placeholder="BDL">
             </div>
-        </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="arrairport-input">To</label>
+              <input type="text" class="form-control" id="arrairport-input" placeholder="LIS">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="deptime-input">Departs</label>
+              <input type="datetime-local" class="form-control" id="deptime-input">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="arrtime-input">Arrives</label>
+              <input type="datetime-local" class="form-control" id="arrtime-input">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="save-flight-btn">Add flight</button>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Modal 2 -->
+<!-- Add lodging -->
 <div class="modal fade" id="modal2" tabindex="-1" aria-labelledby="modal2Label" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal2">New Lodging</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal2Label">Add lodging</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form>
+          <input type="hidden" id="trip-id" value="<%= trip.id %>">
+          <div class="mb-3">
+            <label class="form-label" for="lodging-name">Name</label>
+            <input class="form-control" id="lodging-name" type="text" placeholder="Hotel, rental or host">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="lodging-location">Address</label>
+            <input class="form-control" id="lodging-location" type="text">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="checkin-time">Check-in</label>
+              <input type="datetime-local" class="form-control" id="checkin-time">
             </div>
-            <div class="modal-body">
-                <form>
-                    <input type="hidden" id="trip-id" value="<%= trip.id %>">
-                <div>
-                  <label for ="lodging">Lodging:</label>
-                  <input class="form-control" id='lodging-name' type="text" placeholder="Enter the name of your lodging">
-                </div>
-                
-                <div> <label for ="address">Lodging Address:</label>
-                  <input class="form-control" id="lodging-location" type="text" placeholder="Enter the location"></div>
-
-                <div> <label for ="checkin">Checkin Time:</label>
-                  <input type="datetime-local" class='form-control' id="checkin-time" placeholder="Enter your check-in details"></div>
-
-                <div> <label for ="checkout">Checkout Time:</label>
-                  <input type="datetime-local" class='form-control' id="checkout-time" placeholder="Enter your check-out details"></div>
-
-                </form>
+            <div class="col-sm-6">
+              <label class="form-label" for="checkout-time">Check-out</label>
+              <input type="datetime-local" class="form-control" id="checkout-time">
             </div>
-            <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" id="save-lodging-btn" data-bs-dismiss="modal">Save</button>
-            </div>
-        </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="save-lodging-btn" data-bs-dismiss="modal">Add lodging</button>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Modal 3 -->
+<!-- Add plan -->
 <div class="modal fade" id="modal3" tabindex="-1" aria-labelledby="modal3Label" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modal3Label">New Itinerary</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal3Label">Add plan</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="new-itinerary-form">
+          <input type="hidden" id="trip-id" value="<%= trip.id %>">
+          <div class="mb-3">
+            <label class="form-label" for="itinerary-description">What</label>
+            <input type="text" class="form-control" id="itinerary-description" placeholder="Dinner reservation">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="itinerary-time">When</label>
+              <input type="datetime-local" class="form-control" id="itinerary-time">
             </div>
-            <div class="modal-body">
-                <form id="new-itinerary-form">
-                    <input type="hidden" id="trip-id" value="<%= trip.id %>">
-                    <div class="form-group">
-                        <label for="itinerary-description">Description</label>
-                        <input type="text" class="form-control" id="itinerary-description" placeholder="Enter description">
-                    </div>
-                    <div class="form-group">
-                        <label for="itinerary-time">Time</label>
-                        <input type="datetime-local" class="form-control" id="itinerary-time" placeholder="Enter time">
-                    </div>
-                    <div class="form-group">
-                        <label for="itinerary-location">Location</label>
-                        <input type="text" class="form-control" id="itinerary-location" placeholder="Enter location">
-                    </div>
-                    <div class="form-group">
-                        <label for="itinerary-notes">Notes</label>
-                        <input type="text" class="form-control" id="itinerary-notes" placeholder="Enter notes">
-                    </div>
-                </form>
+            <div class="col-sm-6">
+              <label class="form-label" for="itinerary-location">Where</label>
+              <input type="text" class="form-control" id="itinerary-location">
             </div>
-            <div class="modal-footer">
-            <button type="button" class="btn btn-primary" id="save-itinerary-btn">Save</button>
-            </div>
-        </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="itinerary-notes">Notes</label>
+            <input type="text" class="form-control" id="itinerary-notes">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="save-itinerary-btn">Add plan</button>
+      </div>
     </div>
+  </div>
 </div>
 
-
-
-<!-- Modal for Editing Flight -->
+<!-- Edit flight -->
 <div class="modal fade" id="editFlightModal" tabindex="-1" aria-labelledby="editFlightModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editFlightModalLabel">Edit Flight</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="editFlightModalLabel">Edit flight</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-flight-form">
+          <div class="row g-3 mb-3">
+            <div class="col-sm-7">
+              <label for="edit-airline" class="form-label">Airline</label>
+              <input type="text" class="form-control" id="edit-airline" required>
             </div>
-            <div class="modal-body">
-                <form id="edit-flight-form">
-                    <div class="mb-3">
-                        <label for="edit-airline" class="form-label">Airline</label>
-                        <input type="text" class="form-control" id="edit-airline" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-flight-number" class="form-label">Flight Number</label>
-                        <input type="text" class="form-control" id="edit-flight-number" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-from-airport" class="form-label">From Airport</label>
-                        <input type="text" class="form-control" id="edit-from-airport" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-to-airport" class="form-label">To Airport</label>
-                        <input type="text" class="form-control" id="edit-to-airport" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-etd" class="form-label">Departure Time</label>
-                        <input type="datetime-local" class="form-control" id="edit-etd" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-eta" class="form-label">Arrival Time</label>
-                        <input type="datetime-local" class="form-control" id="edit-eta" required>
-                    </div>
-                    <input type="hidden" id="edit-flight-id">
-                </form>
+            <div class="col-sm-5">
+              <label for="edit-flight-number" class="form-label">Flight number</label>
+              <input type="text" class="form-control" id="edit-flight-number" required>
             </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary" id="save-edited-flight">Save changes</button>
+            <div class="col-sm-6">
+              <label for="edit-from-airport" class="form-label">From</label>
+              <input type="text" class="form-control" id="edit-from-airport" required>
             </div>
-        </div>
+            <div class="col-sm-6">
+              <label for="edit-to-airport" class="form-label">To</label>
+              <input type="text" class="form-control" id="edit-to-airport" required>
+            </div>
+            <div class="col-sm-6">
+              <label for="edit-etd" class="form-label">Departs</label>
+              <input type="datetime-local" class="form-control" id="edit-etd" required>
+            </div>
+            <div class="col-sm-6">
+              <label for="edit-eta" class="form-label">Arrives</label>
+              <input type="datetime-local" class="form-control" id="edit-eta" required>
+            </div>
+          </div>
+          <input type="hidden" id="edit-flight-id">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-edited-flight">Save changes</button>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Modal for Editing Lodging -->
+<!-- Edit lodging -->
 <div class="modal fade" id="editLodgingModal" tabindex="-1" aria-labelledby="editLodgingModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editLodgingModalLabel">Edit Lodging</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="editLodgingModalLabel">Edit lodging</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-lodging-form">
+          <div class="mb-3">
+            <label for="edit-lodging-name" class="form-label">Name</label>
+            <input type="text" class="form-control" id="edit-lodging-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-lodging-address" class="form-label">Address</label>
+            <input type="text" class="form-control" id="edit-lodging-address" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="edit-checkin-time" class="form-label">Check-in</label>
+              <input type="datetime-local" class="form-control" id="edit-checkin-time" required>
             </div>
-            <div class="modal-body">
-                <form id="edit-lodging-form">
-                    <div class="mb-3">
-                        <label for="edit-lodging-name" class="form-label">Lodging Name</label>
-                        <input type="text" class="form-control" id="edit-lodging-name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-lodging-address" class="form-label">Lodging Address</label>
-                        <input type="text" class="form-control" id="edit-lodging-address" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-checkin-time" class="form-label">Check-in Time</label>
-                        <input type="datetime-local" class="form-control" id="edit-checkin-time" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-checkout-time" class="form-label">Check-out Time</label>
-                        <input type="datetime-local" class="form-control" id="edit-checkout-time" required>
-                    </div>
-                    <input type="hidden" id="edit-lodging-id">
-                </form>
+            <div class="col-sm-6">
+              <label for="edit-checkout-time" class="form-label">Check-out</label>
+              <input type="datetime-local" class="form-control" id="edit-checkout-time" required>
             </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary" id="save-edited-lodging">Save changes</button>
-            </div>
-        </div>
+          </div>
+          <input type="hidden" id="edit-lodging-id">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-edited-lodging">Save changes</button>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Modal for Editing Itinerary -->
+<!-- Edit plan -->
 <div class="modal fade" id="editItineraryModal" tabindex="-1" aria-labelledby="editItineraryModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editItineraryModalLabel">Edit Itinerary</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="editItineraryModalLabel">Edit plan</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-itinerary-form">
+          <div class="mb-3">
+            <label for="edit-itinerary-description" class="form-label">What</label>
+            <input type="text" class="form-control" id="edit-itinerary-description" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="edit-itinerary-time" class="form-label">When</label>
+              <input type="datetime-local" class="form-control" id="edit-itinerary-time" required>
             </div>
-            <div class="modal-body">
-                <form id="edit-itinerary-form">
-                    <div class="mb-3">
-                        <label for="edit-itinerary-description" class="form-label">Description</label>
-                        <input type="text" class="form-control" id="edit-itinerary-description" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-itinerary-location" class="form-label">Location</label>
-                        <input type="text" class="form-control" id="edit-itinerary-location" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-itinerary-time" class="form-label">Time</label>
-                        <input type="datetime-local" class="form-control" id="edit-itinerary-time" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit-notes" class="form-label">Notes</label>
-                        <input type="text" class="form-control" id="edit-notes" required>
-                    </div>
-                    <input type="hidden" id="edit-itinerary-id">
-                </form>
+            <div class="col-sm-6">
+              <label for="edit-itinerary-location" class="form-label">Where</label>
+              <input type="text" class="form-control" id="edit-itinerary-location" required>
             </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-primary" id="save-edited-itinerary">Save changes</button>
-            </div>
-        </div>
+          </div>
+          <div class="mb-3">
+            <label for="edit-notes" class="form-label">Notes</label>
+            <input type="text" class="form-control" id="edit-notes" required>
+          </div>
+          <input type="hidden" id="edit-itinerary-id">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-edited-itinerary">Save changes</button>
+      </div>
     </div>
+  </div>
 </div>
 
 <script>
@@ -442,9 +490,8 @@ document.addEventListener('click', (event) => {
 
 </script>
 
-</main>
 <script src="/js/flight.js"></script>
 <script src="/js/itinerary.js"></script>
 <script src="/js/lodging.js"></script>
 </body>
-<% } %>
+</html>

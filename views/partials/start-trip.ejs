@@ -1,20 +1,24 @@
-<%- include('head')%> <%- include('navbar') %>
+<%- include('head', { title: 'New trip' }) %>
+<body>
+  <%- include('navbar') %>
 
-<body class="background-gif">
-  
-  <h1 class ="trip-heading">Start A New Trip!</h1>
-<form id="new-trip-form" class="trip-form">
+  <main class="container">
+    <a class="back-link" href="/dashboard"><i class="bi bi-arrow-left" aria-hidden="true"></i> All trips</a>
+    <section class="new-trip">
+      <h1>New trip</h1>
+      <p>Where are you going? You can add flights, lodging and plans next.</p>
+      <form id="new-trip-form">
+        <div class="mb-4">
+          <label class="form-label" for="enter-trip-dest">Destination</label>
+          <input type="text" class="form-control" id="enter-trip-dest" name="enter-trip-dest"
+            placeholder="For example, Lisbon" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100" id="start-planning-btn">Create trip</button>
+      </form>
+    </section>
+  </main>
 
-    <label for="dest">Enter destination:</label><br>
-
-<input type="text" id="enter-trip-dest" name="enter-trip-dest" placeholder="Enter Destination Here.."><br>
-<button type="submit" class="btn btn-primary start-plan-btn" id="start-planning-btn">Start Planning!</button>
-</form>
-
-
- </div>
-
-<script src="/js/newTrip.js"></script>
-
-<%-include('footer')%>
+  <%- include('footer') %>
+  <script src="/js/newTrip.js"></script>
 </body>
+</html>

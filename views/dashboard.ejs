@@ -1,35 +1,39 @@
-<%- include('partials/head') %>
-    <%- include('partials/navbar') %>
+<%- include('partials/head', { title: 'My trips' }) %>
+<body>
+  <%- include('partials/navbar') %>
 
-        <main class="container mt-5">
-            <div class="mb-2">
-                <a href="/trip" class="btn btn-primary start-trip-btn">Start a New Trip</a>
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>Your trips</h1>
+        <p>Open a trip to add flights, lodging and plans.</p>
+      </div>
+      <a href="/trip" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> New trip</a>
+    </div>
+
+    <% if (trips.length > 0) { %>
+      <div class="trip-grid">
+        <% trips.forEach(trip => { %>
+          <article class="trip-tile">
+            <h2><%= trip.location %></h2>
+            <div class="trip-tile-actions">
+              <a href="/trip/<%= trip.id %>" class="btn btn-primary">Open trip</a>
+              <button type="button" class="btn btn-delete delete-trip-btn" data-id="<%= trip.id %>">Delete</button>
             </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <div class="empty-state">
+        <i class="bi bi-suitcase2" aria-hidden="true"></i>
+        <h2>No trips yet</h2>
+        <p>Create a trip, then add your flights, lodging and itinerary to it.</p>
+        <a href="/trip" class="btn btn-primary">Create your first trip</a>
+      </div>
+    <% } %>
+  </main>
 
-            <h2 class="mb-1" id="trips">Your Trips</h2>
-            <p id="trips">View, Edit, or Delete your trips</p>
-
-            <div class="row dashboard-cards">
-                <% if (trips.length> 0) { %>
-                    <% trips.forEach(trip=> { %>
-                        <div class="col-md-6 mb-1">
-                            <div class="card mb-2">
-                                <div class="card-body" id="card-body">
-                                    <h2 class="card-title">Location: <%= trip.location %>
-                                    </h2>
-                                    <a href="/trip/<%= trip.id %>" class="btn btn-primary edit-btn">View/Edit Trip</a>
-                                    <button class="btn btn-danger delete-trip-btn" data-id="<%= trip.id %>">Delete
-                                        Trip</button>
-                                </div>
-                            </div>
-                        </div>
-                        <% }); %>
-                            <% } else { %>
-                                <p>No trips found for this user.</p>
-                                <% } %>
-            </div>
-
-            <script src='/js/trip.js'></script>
-        </main>
-
-        <%- include('partials/footer') %>
+  <%- include('partials/footer') %>
+  <script src="/js/trip.js"></script>
+</body>
+</html>
