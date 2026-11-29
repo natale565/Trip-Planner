@@ -25,6 +25,13 @@ const sess = {
   })
 };
 
+// Create tables (including the session table) once per cold start, before handling requests.
+const dbReady = sequelize.sync({ force: false });
+dbReady.catch((err) => console.error('Database sync failed:', err.message));
+app.use((req, res, next) => {
+  dbReady.then(() => next()).catch(next);
+});
+
 app.use(session(sess));
 
 app.engine('ejs', ejs.renderFile);
@@ -44,6 +51,11 @@ app.use('/lodging', require('./routes/api/lodgingRoutes'));
 app.use('/itinerary', require('./routes/api/itineraryRoutes'));
 
 
-sequelize.sync({ force: false }).then(() => {
-  app.listen(PORT, () => console.log('Now listening'));
-});
+// Locally, start a server on PORT. On Vercel, the exported app is run as a serverless function instead.
+if (!process.env.VERCEL) {
+  dbReady.then(() => {
+    app.listen(PORT, () => console.log(`Now listening on http://localhost:${PORT}`));
+  });
+}
+
+module.exports = app;
